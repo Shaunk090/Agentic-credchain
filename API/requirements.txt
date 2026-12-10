@@ -9,3 +9,5 @@ web3>=6,<7
 # AI agents (agents/): LangGraph orchestration, LLM calls via Groq
 langgraph>=1.3,<2
 groq>=1.7,<2
+# Production web server (Linux hosts such as Render)
+gunicorn>=22,<24

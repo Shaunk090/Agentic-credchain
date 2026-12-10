@@ -3,6 +3,10 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import AIAssessmentPanel from '../components/AIAssessmentPanel';
 
+// Documents open in an iframe/new tab, which the dev-server proxy doesn't forward,
+// so in development they go straight to the backend; in production it's the same address.
+const BACKEND_URL = process.env.NODE_ENV === 'development' ? 'http://localhost:5000' : '';
+
 // Badge for the latest AI routing outcome in each request's header.
 const aiReviewBadge = (aiReview) => {
   if (!aiReview) return null;
@@ -131,7 +135,7 @@ export default function VerifyDocs() {
     if (isPdf) {
       const encoded = encodeURIComponent(url);
       return {
-        previewUrl: `http://localhost:5000/view-document?url=${encoded}`,
+        previewUrl: `${BACKEND_URL}/view-document?url=${encoded}`,
         directUrl: url
       };
     }

@@ -30,7 +30,7 @@ const CreditScoreDashboard = () => {
         }
 
         const predictionRes = await axios.post(
-          'http://localhost:5001/predict', 
+          '/predict', // via the backend, which forwards to the score model
           detailsRes.data.predictionData,
           { 
             headers: { "Content-Type": "application/json" },

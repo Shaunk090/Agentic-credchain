@@ -14,8 +14,8 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
 
   <Auth0Provider
-    domain="dev-v6bucnzaq1tggaj8.us.auth0.com"
-    clientId="cZXUsbpYu4yyMOC0CFc76JxWIT1F9XLt"
+    domain={process.env.REACT_APP_AUTH0_DOMAIN || "dev-v6bucnzaq1tggaj8.us.auth0.com"}
+    clientId={process.env.REACT_APP_AUTH0_CLIENT_ID || "cZXUsbpYu4yyMOC0CFc76JxWIT1F9XLt"}
     authorizationParams={{
       redirect_uri: window.location.origin
     }}

@@ -1,4 +1,4 @@
-require('dotenv').config()
+require('dotenv').config({ path: require('path').join(__dirname, '.env') }) // server/.env, whatever folder it is started from
 const cors = require('cors');
 require('./connection/connection')
 const express=require('express');
@@ -21,7 +21,9 @@ const Detail=require('./models/details')
 const app=express();
 
 // Session cookie for applicants: not readable from page scripts.
-const USER_COOKIE_OPTS = { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 };
+// Cookies are sent only over HTTPS in production (Render serves HTTPS).
+const SECURE_COOKIES = process.env.NODE_ENV === 'production';
+const USER_COOKIE_OPTS = { httpOnly: true, sameSite: 'lax', secure: SECURE_COOKIES, maxAge: 7 * 24 * 60 * 60 * 1000 };
 app.use(express.urlencoded({extended:true}))
 app.use(cooki_parser());
 app.use(express.json());
@@ -38,7 +40,7 @@ cloudinary.config({
 
 
 app.use(cors({
-    origin: 'http://localhost:3000', // must match your frontend dev server
+    origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000', // the frontend dev server; in production the frontend is served from this same server
     credentials: true // allow cookies to be sent
   }));
 
@@ -680,7 +682,7 @@ app.post('/verifypassword', (req, res) => {
     // Signed, expiring admin session; required by every /admin/* endpoint
     return res
       .status(200)
-      .cookie(ADMIN_COOKIE, genAdminToken(matchedAdmin.id), { httpOnly: true, sameSite: 'lax', maxAge: ADMIN_SESSION_MS })
+      .cookie(ADMIN_COOKIE, genAdminToken(matchedAdmin.id), { httpOnly: true, sameSite: 'lax', secure: SECURE_COOKIES, maxAge: ADMIN_SESSION_MS })
       .json({ success: true, message: 'Admin authenticated successfully' });
   } else {
     return res.status(401).json({ success: false, message: 'Invalid Admin ID or Password' });
@@ -925,6 +927,33 @@ app.put('/admin/verify/:detailId', isAdmin, async (req, res) => {
   }
 });
 
-app.listen(5000,()=>{
-    console.log('connected to 5000')
+// Credit-score model (score page). The browser calls this server, which
+// forwards to the AI service, so the frontend never needs the AI service's address.
+app.post('/predict', async (req, res) => {
+  try {
+    const r = await fetch(`${AGENT_API_URL}/predict`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(req.body), signal: AbortSignal.timeout(60000),
+    });
+    res.status(r.status).json(await r.json());
+  } catch (err) {
+    console.error('Score service unreachable:', err.message);
+    res.status(503).json({ error: 'Credit score service is unavailable. Please try again later.' });
+  }
+});
+
+// Production: serve the built React app from this server (same address as the
+// API, so login cookies just work). Any unknown GET page falls back to index.html.
+const FRONTEND_BUILD = path.join(__dirname, '..', 'credchain-frontend', 'build');
+if (fs.existsSync(FRONTEND_BUILD)) {
+  app.use(express.static(FRONTEND_BUILD));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || !req.accepts('html')) return next();
+    res.sendFile(path.join(FRONTEND_BUILD, 'index.html'));
+  });
+}
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT,()=>{
+    console.log(`connected to ${PORT}`)
 });

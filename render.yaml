@@ -1,0 +1,59 @@
+# Render blueprint: deploys CredChain as two web services.
+# In Render: New + -> Blueprint -> pick this repo. Values marked "sync: false"
+# are secrets you type into Render's dashboard; they are never stored here.
+services:
+  # AI agents, workflow and Random Forest credit-score model (Flask)
+  - type: web
+    name: credchain-ai
+    runtime: python
+    rootDir: API
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 900
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: AGENT_SERVICE_KEY        # shared secret; only the backend may call the agents
+        generateValue: true
+
+  # Backend API (Express) that also serves the built React frontend
+  - type: web
+    name: credchain
+    runtime: node
+    plan: free
+    buildCommand: cd credchain-frontend && npm ci --include=dev && npm run build && cd ../server && npm ci
+    startCommand: node server/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: AGENT_SERVICE_KEY
+        fromService:
+          type: web
+          name: credchain-ai
+          envVarKey: AGENT_SERVICE_KEY
+      - key: AGENT_API_URL            # the credchain-ai service's URL, e.g. https://credchain-ai.onrender.com
+        sync: false
+      - key: CONNECTION_STRING        # MongoDB Atlas URL
+        sync: false
+      - key: KEY                      # session signing secret
+        generateValue: true
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: ADMIN_1_ID
+        sync: false
+      - key: ADMIN_1_PASS
+        sync: false
+      - key: REACT_APP_AUTH0_DOMAIN   # optional: your own Auth0 app (else the original one is used)
+        sync: false
+      - key: REACT_APP_AUTH0_CLIENT_ID
+        sync: false
