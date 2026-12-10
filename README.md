@@ -110,7 +110,3 @@ The suite has 124 tests covering the agents, routing and failure handling. LLM r
 - The score model is trained on synthetic data, so its scores are illustrative.
 - The agents don't read the uploaded documents; an admin verifies them.
 - A Solidity smart contract is included, but scores aren't written to the blockchain yet.
-
-## Background
-
-The original CredChain app was a team project built at the Hack36 hackathon. This version adds the multi-agent assessment system, the review dashboards and the deployment.
