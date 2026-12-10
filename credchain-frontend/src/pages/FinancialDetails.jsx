@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { useAuth0 } from '@auth0/auth0-react';
 export default function FinancialDetails() {
   const [form, setForm] = useState({
     income: '',
@@ -13,6 +14,7 @@ export default function FinancialDetails() {
     bankStatement: null,
   });
   const navigate=useNavigate()
+  const { user, isAuthenticated } = useAuth0();
   const [formErrors, setFormErrors] = useState({});
   const [dues, setDues] = useState([
     { title: '', dueDate: '', amount: '', organization: '', isLate: false, daysLate: '' }
@@ -97,6 +99,25 @@ export default function FinancialDetails() {
     const duesValid = validateDues();
     const formValid = validateForm();
     if (!duesValid || !formValid) return;
+
+    // Make sure the CredChain session matches the Auth0 login before uploading:
+    // this restores a missing/expired session cookie, and catches logins whose
+    // email has no CredChain profile yet.
+    if (!isAuthenticated || !user?.email) {
+      alert('Please log in first.');
+      return;
+    }
+    try {
+      await axios.get('/isregistered', { params: { email: user.email } });
+    } catch (err) {
+      if (err.response?.status === 401) {
+        alert(`No CredChain profile was found for ${user.email}. Please complete sign-up first (or log in with the email you registered with).`);
+        navigate('/signup');
+      } else {
+        alert('Cannot reach the server right now. Please try again in a minute.');
+      }
+      return;
+    }
   
     try {
       // 1. Upload files
