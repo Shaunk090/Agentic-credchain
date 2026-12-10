@@ -4,6 +4,34 @@ AI-assisted credit assessment for gig workers who have no credit history.
 
 **[Live demo](https://credchain-vigp.onrender.com)** (free hosting: the first load can take about a minute)
 
+## Try it yourself
+
+The site is on free hosting. **First open the [AI service](https://credchain-ai.onrender.com/agents) and wait up to a minute until text appears**, then open the [live demo](https://credchain-vigp.onrender.com).
+
+**1. Apply as a gig worker**
+
+1. Download the five files in [`sample-documents`](sample-documents).
+2. Click **Log In** and create an account with any email.
+3. Fill in the sign-up form with **made-up details**. Use any 12 digits for Aadhaar, the format `ABCDE1234F` for PAN, any 10 digits for phone, and `Swiggy` as the platform.
+4. Open **Update Details**, enter the values below, upload the files and submit.
+
+| Field | Value |
+|---|---|
+| Monthly income | 32000 |
+| Due 1 | Rent, Landlord, 7000, due 20 Nov 2026, not late |
+| Due 2 | Phone, Telco, 599, due 25 Nov 2026, not late |
+| Rating | 5 stars |
+| Years with the platform | 4 |
+| Weekly hours | 45 |
+
+**2. Review it as an admin**
+
+1. Open the [admin page](https://credchain-vigp.onrender.com/admin) and log in with the reviewer login provided with the submission.
+2. Open the application and click **Run AI assessment**. It takes 1-2 minutes.
+3. Read the report, then accept or reject. The applicant can now see the result under **View Score**.
+
+**To see the fraud agents work,** apply again from **Update Details**, but mark Rent as **30 days late** with a due date **5 days ago**. That's impossible, so it should be flagged and sent to human review.
+
 ## The problem
 
 Delivery riders, drivers and freelancers may earn every month, but lenders usually ask for salary slips and a credit history. Many gig workers have neither, and checking each application by hand is slow and inconsistent.
