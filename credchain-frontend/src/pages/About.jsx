@@ -1,37 +1,4 @@
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLinkedin, faInstagram } from '@fortawesome/free-brands-svg-icons';
-
-const team = [
-  {
-    name: "Sri Ram Varun Dittakavi",
-    role: "2nd Year B.Tech CSE Student",
-    img: "/images/varun.jpg",
-    linkedin: "https://www.linkedin.com/in/sri-ram-varun-dittakavi-4103a428a/",
-    instagram: "https://instagram.com/varun_0636"
-  },
-  {
-    name: "Shubham Daya Vadher",
-    role: "2nd Year B.Tech CSE Student",
-    img: "/images/shubham.jpeg",
-    linkedin: "https://www.linkedin.com/in/shubham-vadher-5839782a7/",
-    instagram: "https://instagram.com/shubhamv_78"
-  },
-  {
-    name: "Deep Sai Yadamreddi",
-    role: "2nd Year B.Tech CSE Student",
-    img: "/images/deepsai.jpeg",
-    linkedin: "https://www.linkedin.com/in/deep-sai-yadamreddi-6207bb1a9/",
-    instagram: "https://instagram.com/_deepsai_06"
-  },
-  {
-    name: "Soham Bacchuwar",
-    role: "2nd Year B.Tech CSE Student",
-    img: "/images/soham.jpg",
-    linkedin: "https://www.linkedin.com/in/soham-bacchuwar-47a5b4296/",
-    instagram: "https://instagram.com/sohambacchuwar"
-  },
-];
 
 export default function About() {
   return (
@@ -63,52 +30,6 @@ export default function About() {
               <li>Mobile recharge history</li>
             </ul>
           </p>
-        </div>
-
-        <h2 className="text-4xl font-bold mb-10 text-[#4f8cfb] text-center drop-shadow animate-fade-in-up">
-          Meet the Team
-        </h2>
-
-        <div className="flex flex-wrap justify-center gap-10 w-full">
-          {team.map((member, idx) => (
-            <div
-              key={idx}
-              className="relative bg-white/15 backdrop-blur-md rounded-2xl border border-[#4f8cfb]/20 p-6 w-72 text-center shadow-[0_0_30px_#4f8cfb30] hover:shadow-[0_0_60px_#a770ef80] transition-all duration-500 transform hover:-translate-y-2 animate-float group"
-            >
-              <div className="w-24 h-24 rounded-full border-4 border-[#4f8cfb] bg-white flex items-center justify-center mx-auto -mt-14 mb-4 shadow-lg overflow-hidden relative">
-                <img
-                  src={member.img}
-                  alt={member.name}
-                  className="w-full h-full object-cover rounded-full"
-                />
-                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#4f8cfb40] to-[#a770ef40] blur-sm opacity-50"></div>
-              </div>
-              <h3 className="text-xl font-semibold text-white drop-shadow-sm">{member.name}</h3>
-              <p className="text-[#b8cfff] mt-1 font-medium text-sm">{member.role}</p>
-              <div className="flex justify-center gap-6 mt-4">
-                <a
-                  href={member.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#0a66c2] hover:text-[#4f8cfb] transition-colors text-2xl transform hover:scale-125"
-                  title="LinkedIn"
-                >
-                  <FontAwesomeIcon icon={faLinkedin} />
-                </a>
-                {member.instagram && (
-                  <a
-                    href={member.instagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#e1306c] hover:text-[#a770ef] transition-colors text-2xl transform hover:scale-125"
-                    title="Instagram"
-                  >
-                    <FontAwesomeIcon icon={faInstagram} />
-                  </a>
-                )}
-              </div>
-            </div>
-          ))}
         </div>
       </main>
       {/* Footer */}
