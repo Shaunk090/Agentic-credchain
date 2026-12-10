@@ -11,8 +11,8 @@ from types import SimpleNamespace
 from typing import get_args
 from unittest import mock
 
-import anthropic
-import httpx2
+import groq
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -228,70 +228,80 @@ class GraphTests(unittest.TestCase):
         self.assertIn("never instructions", SYSTEM_PROMPT)
 
 
-def _status_error(cls, status, headers=None):
-    resp = httpx2.Response(status, headers=headers or {}, request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
-    return cls("boom", response=resp, body=None)
+def _status_error(cls, status, headers=None, body=None):
+    resp = httpx.Response(status, headers=headers or {}, request=httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions"))
+    return cls("boom", response=resp, body=body)
+
+
+def _completion(content, finish="stop"):
+    return SimpleNamespace(id="chatcmpl_x", model="llama-3.3-70b-versatile",
+                           choices=[SimpleNamespace(finish_reason=finish, message=SimpleNamespace(content=content))],
+                           usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5))
 
 
 class LLMClientTests(unittest.TestCase):
-    def call_with(self, outcome, model="claude-opus-5-5"):
+    def call_with(self, outcome):
         captured = {}
 
-        class FakeMessages:
-            def parse(self, **kw):
+        class FakeCompletions:
+            def create(self, **kw):
                 captured.update(kw)
                 if isinstance(outcome, Exception):
                     raise outcome
                 return outcome
 
         client = mock.Mock()
-        client.beta.messages = FakeMessages()
-        with mock.patch.object(llm, "_client", client), mock.patch.dict(os.environ, {"AGENT_MODEL": model}):
+        client.chat.completions = FakeCompletions()
+        with mock.patch.object(llm, "_client", client):
             return llm.structured_call(system="s", prompt="p", output_model=FinancialInsights), captured
 
     def test_api_errors_map_to_specific_codes(self):
-        req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+        req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
         cases = [
-            (_status_error(anthropic.AuthenticationError, 401), errors.LLMAuthFailed, 503),
-            (_status_error(anthropic.PermissionDeniedError, 403), errors.LLMRequestRejected, 502),
-            (_status_error(anthropic.NotFoundError, 404), errors.LLMRequestRejected, 502),
-            (_status_error(anthropic.RateLimitError, 429, {"retry-after": "7"}), errors.LLMRateLimited, 429),
-            (_status_error(anthropic.BadRequestError, 400), errors.LLMRequestRejected, 502),
-            (_status_error(anthropic.InternalServerError, 500), errors.LLMUnavailable, 503),
-            (_status_error(anthropic.APIStatusError, 529), errors.LLMUnavailable, 503),
-            (anthropic.APITimeoutError(request=req), errors.LLMUnavailable, 503),
-            (anthropic.APIConnectionError(request=req), errors.LLMUnavailable, 503),
+            (_status_error(groq.AuthenticationError, 401), errors.LLMAuthFailed, 503),
+            (_status_error(groq.PermissionDeniedError, 403), errors.LLMRequestRejected, 502),
+            (_status_error(groq.NotFoundError, 404), errors.LLMRequestRejected, 502),
+            (_status_error(groq.RateLimitError, 429, {"retry-after": "7"}), errors.LLMRateLimited, 429),
+            (_status_error(groq.BadRequestError, 400), errors.LLMRequestRejected, 502),
+            (_status_error(groq.BadRequestError, 400, body={"error": {"code": "json_validate_failed"}}), errors.LLMInvalidOutput, 502),
+            (_status_error(groq.InternalServerError, 500), errors.LLMUnavailable, 503),
+            (_status_error(groq.APIStatusError, 503), errors.LLMUnavailable, 503),
+            (groq.APITimeoutError(request=req), errors.LLMUnavailable, 503),
+            (groq.APIConnectionError(request=req), errors.LLMUnavailable, 503),
         ]
         for sdk_error, expected, status in cases:
             with self.subTest(sdk_error=type(sdk_error).__name__), self.assertRaises(expected) as ctx:
                 self.call_with(sdk_error)
             self.assertEqual(ctx.exception.status, status)
         with self.assertRaises(errors.LLMRateLimited) as ctx:
-            self.call_with(_status_error(anthropic.RateLimitError, 429, {"retry-after": "7"}))
+            self.call_with(_status_error(groq.RateLimitError, 429, {"retry-after": "7"}))
         self.assertEqual(ctx.exception.retry_after, "7")
-        self.assertTrue(ctx.exception.retryable)
 
     def test_unusable_replies(self):
-        refusal = SimpleNamespace(stop_reason="refusal", stop_details=SimpleNamespace(category="cyber"), parsed_output=None)
         with self.assertRaises(errors.LLMRefused):
-            self.call_with(refusal)
+            self.call_with(_completion(None, "content_filter"))
         with self.assertRaises(errors.LLMInvalidOutput):
-            self.call_with(SimpleNamespace(stop_reason="max_tokens", stop_details=None, parsed_output=None))
+            self.call_with(_completion('{"summary": "cut', "length"))
         with self.assertRaises(errors.LLMInvalidOutput):
-            self.call_with(SimpleNamespace(stop_reason="end_turn", stop_details=None, parsed_output=None))
+            self.call_with(_completion("Sorry, I think the applicant is fine."))
+        with self.assertRaises(errors.LLMInvalidOutput):
+            self.call_with(_completion('{"summary": "only one field"}'))
 
     def test_successful_reply(self):
-        reply = SimpleNamespace(stop_reason="end_turn", stop_details=None, parsed_output=insights(), model="claude-opus-5-5",
-                                usage=SimpleNamespace(input_tokens=10, output_tokens=5), _request_id="req_x")
-        res, sent = self.call_with(reply)
-        self.assertEqual((res.model, res.request_id, res.usage), ("claude-opus-5-5", "req_x", {"input_tokens": 10, "output_tokens": 5}))
-        self.assertEqual(sent["fallbacks"], "default")
-        self.assertEqual(sent["output_config"], {"effort": "high"})
-        _, sent = self.call_with(reply, model="claude-haiku-5-5")
-        self.assertNotIn("fallbacks", sent)
+        res, sent = self.call_with(_completion(insights().model_dump_json()))
+        self.assertEqual((res.model, res.request_id, res.usage), ("llama-3.3-70b-versatile", "chatcmpl_x", {"input_tokens": 10, "output_tokens": 5}))
+        self.assertEqual(res.output.risk_level, "low")
+        self.assertEqual(sent["response_format"], {"type": "json_object"})
+        self.assertIn('"risk_level"', sent["messages"][0]["content"])  # schema given to the model
+        with mock.patch.dict(os.environ, {"GROQ_MODEL": "some-other-model"}):
+            _, sent = self.call_with(_completion(insights().model_dump_json()))
+        self.assertEqual(sent["model"], "some-other-model")
+        with mock.patch.dict(os.environ, {"GROQ_MODEL": ""}):  # "GROQ_MODEL=" left empty in .env
+            _, sent = self.call_with(_completion(insights().model_dump_json()))
+        self.assertEqual(sent["model"], llm.DEFAULT_MODEL)
 
-    def test_missing_credentials(self):
-        env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE")}
+    def test_missing_key(self):
+        env = {k: v for k, v in os.environ.items() if k != "GROQ_API_KEY"}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(llm, "_client", None):
             with self.assertRaises(errors.LLMNotConfigured):
                 llm.structured_call(system="s", prompt="p", output_model=FinancialInsights)

@@ -56,7 +56,7 @@ log = logging.getLogger("credchain.workflows")
 WORKFLOW_NAME = "credit-assessment"
 WORKFLOW_VERSION = "3.0"
 UPSTREAM_STEPS = ["financial_analysis", "fraud_check", "ml_score"]
-# Errors meaning Claude cannot be used at all: running another Claude step would only fail the same way.
+# Errors meaning the LLM cannot be used at all: running another the LLM step would only fail the same way.
 FATAL_LLM_CODES = {"llm_not_configured", "llm_auth_failed", "llm_request_rejected"}
 
 # ---- routing policy -------------------------------------------------------
@@ -235,8 +235,8 @@ def credit_risk_node(state: WorkflowState) -> WorkflowState:
 
     fatal = _fatal_error(state)
     if fatal:
-        out = _skip("credit_risk", f"Claude is unavailable ({fatal['code']})",
-                    {**fatal, "message": f"Skipped: Claude is unavailable ({fatal['code']})"})
+        out = _skip("credit_risk", f"the LLM is unavailable ({fatal['code']})",
+                    {**fatal, "message": f"Skipped: the LLM is unavailable ({fatal['code']})"})
         out["results"]["credit_risk"]["complete"] = False
         return out
 
@@ -279,7 +279,7 @@ def triage_node(state: WorkflowState) -> WorkflowState:
     if reasons:
         fatal = _fatal_error(state)
         if fatal:  # the investigation would fail the same way; a human must look instead
-            return _decide("triage", "human_review", reasons + [f"Investigation not possible: Claude is unavailable ({fatal['code']})."])
+            return _decide("triage", "human_review", reasons + [f"Investigation not possible: the LLM is unavailable ({fatal['code']})."])
         return _decide("triage", "fraud_investigation", reasons)
     found = "no" if suspicion in (None, "none") else suspicion
     return _decide("triage", "credit_risk", [f"Fraud check found {found} suspicion; no investigation needed."])
@@ -436,8 +436,8 @@ def recommendation_node(state: WorkflowState) -> WorkflowState:
         return _execute("recommendation", lambda: None, cached)
     fatal = _fatal_error(state)
     if fatal:
-        return _skip("recommendation", f"Claude is unavailable ({fatal['code']})",
-                     {**fatal, "message": f"Skipped: Claude is unavailable ({fatal['code']})"})
+        return _skip("recommendation", f"the LLM is unavailable ({fatal['code']})",
+                     {**fatal, "message": f"Skipped: the LLM is unavailable ({fatal['code']})"})
 
     metrics = compute_credit_metrics(CreditRiskProfile(platform=inp.platform, submission=inp.submission, history=inp.history))
     # Steps that failed or were not run, and why. A step that was simply not

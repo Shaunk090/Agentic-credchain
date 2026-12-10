@@ -27,7 +27,12 @@ export default function Admin() {
         setError(response.data.message || 'Invalid credentials');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid Admin ID or Password');
+      if (!err.response || err.response.status >= 500) {
+        // No answer from the backend (not running / proxy error): not a wrong password.
+        setError('Cannot reach the server. Make sure the backend is running, then try again.');
+      } else {
+        setError(err.response.data?.message || 'Invalid Admin ID or Password');
+      }
     } finally {
       setLoading(false);
     }

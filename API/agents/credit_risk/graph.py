@@ -9,7 +9,7 @@ Inputs include the outputs of the Financial Analysis Agent, the Fraud
 Detection Agent and the Random Forest credit score (any may be missing).
 
 - compute_metrics: exact repayment-capacity and income-stability figures.
-- llm_assessment: Claude weighs the figures and the other components'
+- llm_assessment: the LLM weighs the figures and the other components'
   outputs and returns a structured credit risk assessment.
 - review: evidence must point to available figures or component outputs;
   areas without data must say so; missing components must be acknowledged;
@@ -59,6 +59,7 @@ class AgentState(TypedDict, total=False):
     error: Optional[AgentError]
     llm_meta: Dict[str, Any]
     warnings: List[str]
+    notes: List[str]
     result: Dict[str, Any]
 
 
@@ -139,7 +140,11 @@ def review_node(state: AgentState) -> AgentState:
         return {"reviewer_feedback": "\n".join(f"- {i}" for i in issues)}
 
     report, metrics, profile = state["report"], state["metrics"], state["profile"]
-    warnings = list(state.get("warnings", [])) + [f"Unresolved after review: {i}" for i in issues]
+    # A citation of an unavailable figure is fully fixed by removing it below,
+    # so it becomes a note; anything else stays a warning (and means review).
+    cosmetic = [i for i in issues if i.startswith("Risk factor") and " cites " in i]
+    warnings = list(state.get("warnings", [])) + [f"Unresolved after review: {i}" for i in issues if i not in cosmetic]
+    notes = list(state.get("notes", [])) + [f"Removed after review: {i}" for i in cosmetic]
     factors = [f.model_copy(update={"evidence": [r for r in f.evidence if resolve_ref(profile, metrics, r)]})
                for f in report.risk_factors]
     update: Dict[str, Any] = {"risk_factors": factors}
@@ -148,7 +153,7 @@ def review_node(state: AgentState) -> AgentState:
         update["suggested_action"] = "needs_review"
         warnings.append(f"Suggested action changed from '{report.suggested_action}' to 'needs_review' "
                         f"because the fraud check found {level} suspicion.")
-    return {"report": report.model_copy(update=update), "reviewer_feedback": "", "warnings": warnings}
+    return {"report": report.model_copy(update=update), "reviewer_feedback": "", "warnings": warnings, "notes": notes}
 
 
 def finalize_node(state: AgentState) -> AgentState:
@@ -165,6 +170,7 @@ def finalize_node(state: AgentState) -> AgentState:
             "unavailable": u.unavailable,
         },
         "warnings": state.get("warnings", []),
+        "notes": state.get("notes", []),  # minor fixes made automatically; they don't need human review
         "meta": {
             "agent": AGENT_NAME,
             "version": AGENT_VERSION,

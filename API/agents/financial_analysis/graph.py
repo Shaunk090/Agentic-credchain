@@ -7,12 +7,12 @@
 
 - check_input: refuses profiles with no financial data (no LLM call).
 - compute_metrics / assess_data_quality: exact figures and data gaps.
-- llm_analysis: Claude analyses the profile and returns structured insights.
+- llm_analysis: the LLM analyses the profile and returns structured insights.
   A cut-off or malformed reply is retried once; other failures end the run
   with a specific error (see agents/errors.py).
 - review: checks the analysis is grounded in the data - it must not cite
   figures that are missing, must not judge a section it has no data for, and
-  must acknowledge missing data. Problems go back to Claude once as feedback.
+  must acknowledge missing data. Problems go back to the LLM once as feedback.
 """
 import uuid
 from datetime import datetime, timezone

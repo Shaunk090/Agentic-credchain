@@ -112,7 +112,9 @@ class MetricsTests(unittest.TestCase):
         for ok in ["emi_headroom", "income_variation", "ml_credit_score", "financial_analysis.risk_level",
                    "financial_analysis.key_observations[0]", "fraud_check.suspicion_level"]:
             self.assertTrue(resolve_ref(p, m, ok), ok)
-        for bad in ["fraud_check.findings[0]", "financial_analysis.key_observations[1]", "financial_analysis.income",
+        for ok in ["verification_status", "submission.dues[0].amount", "history[0].monthly_income", "platform"]:
+            self.assertTrue(resolve_ref(p, m, ok), ok)
+        for bad in ["submission.nope", "history[5].monthly_income", "fraud_check.findings[0]", "financial_analysis.key_observations[1]", "financial_analysis.income",
                     "not_a_metric", "average_days_late_x"]:
             self.assertFalse(resolve_ref(p, m, bad), bad)
 
@@ -184,6 +186,8 @@ class GraphTests(unittest.TestCase):
             r = run(FULL)
         self.assertIn("fraud_check.findings[3], made_up", fake.calls[1]["prompt"])
         self.assertEqual(r["assessment"]["risk_factors"][0]["evidence"], ["emi_headroom"])
+        self.assertEqual(r["warnings"], [])  # a removed citation is a note, not a reason for review
+        self.assertTrue(any("Removed after review" in n for n in r["notes"]))
 
     def test_area_without_data_must_say_so(self):
         p = copy.deepcopy(FULL)

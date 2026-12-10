@@ -49,7 +49,10 @@ Rules:
 'ml_credit_score', or references to component outputs such as \
 'financial_analysis.risk_level', 'financial_analysis.key_observations[0]', \
 'fraud_check.suspicion_level', 'fraud_check.findings[1]' or \
-'fraud_investigation.outcome' (zero-based). Only \
+'fraud_investigation.outcome' (zero-based), or submission facts such as \
+'verification_status' or 'submission.dues[0].amount'. Only \
+cite figures that have a value; to point out missing data (a null figure), say \
+so in data_limitations instead of citing it. Only \
 cite what is available.
 - Use "insufficient_data" for an area the data cannot support.
 - suggested_action is advice; the admin decides. Do not promise or refuse credit \

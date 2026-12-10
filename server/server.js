@@ -437,7 +437,7 @@ async function callAgentService(path, payload, { timeoutMs = AGENT_TIMEOUT_MS, i
 const runAgent = (agentName, payload) => callAgentService(`/agents/${agentName}`, payload);
 
 // Identical AI requests already in progress share one run, so two admins
-// opening the same application at once don't pay for every Claude call twice.
+// opening the same application at once don't pay for every LLM call twice.
 const inFlight = new Map();
 function singleFlight(key, fn) {
   if (inFlight.has(key)) return inFlight.get(key);
@@ -542,7 +542,7 @@ async function executeCreditAssessment(detail, refresh) {
     updatedAt: new Date().toISOString(),
   };
   await Detail.updateOne({ _id: detail._id }, { $set: updates });
-  // Configuration problems (e.g. missing Claude key) stay in the server log.
+  // Configuration problems (e.g. missing Groq key) stay in the server log.
   for (const s of Object.values(result.steps)) {
     if (s.error && CONFIG_ERROR_CODES.has(s.error.code)) {
       console.error('Workflow step error:', s.error);

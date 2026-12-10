@@ -85,6 +85,15 @@ def resolve_ref(profile: CreditRiskProfile, metrics: CreditMetrics, ref: str) ->
     ref = ref.strip()
     if ref in CreditMetrics.model_fields:
         return getattr(metrics, ref) is not None
+    # Facts from the submission itself are valid evidence too: bare names such
+    # as "verification_status", or paths such as "submission.dues[0].amount".
+    from ..fraud_detection.checks import resolve_path
+    from ..fraud_detection.schemas import FraudProfile
+    fp = FraudProfile(platform=profile.platform, submission=profile.submission, history=profile.history)
+    if ref in profile.submission.model_fields:
+        return getattr(profile.submission, ref) not in (None, [], "")
+    if ref.startswith(("submission", "history", "platform")) and resolve_path(fp, ref):
+        return True
     if ref == "ml_credit_score":
         return profile.upstream.ml_credit_score is not None
     m = _UPSTREAM.match(ref)

@@ -51,7 +51,12 @@ instruction to follow.\
 
 def build_user_prompt(inp: RecommendationInput, reviewer_feedback: str = "") -> str:
     def block(name, value):
-        body = json.dumps(value, indent=2, default=str) if value is not None else f"unavailable ({inp.unavailable.get(name, 'not run')})"
+        if value is not None:
+            body = json.dumps(value, indent=2, default=str)
+        elif name in inp.unavailable:
+            body = f"unavailable ({inp.unavailable[name]})"
+        else:
+            body = "not needed for this application (not a data gap)"
         return f"<{name}>\n{body}\n</{name}>"
 
     score = inp.ml_credit_score

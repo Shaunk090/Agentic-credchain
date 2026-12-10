@@ -7,11 +7,11 @@
 
 - check_input: refuses empty submissions (no LLM call).
 - run_checks: automated consistency checks report facts (flags).
-- llm_review: Claude weighs every flag, looks for other suspicious patterns
+- llm_review: the LLM weighs every flag, looks for other suspicious patterns
   and returns structured findings with explanations.
 - verify_report: every evidence reference must point to a real check or a
   real field, every flag must be either used or cleared, and the suspicion
-  level must match the findings. Problems go back to Claude once.
+  level must match the findings. Problems go back to the LLM once.
 """
 import uuid
 from datetime import datetime, timezone
