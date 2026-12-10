@@ -26,7 +26,7 @@ The site is on free hosting. **First open the [AI service](https://credchain-ai.
 
 **2. Review it as an admin**
 
-1. Open the [admin page](https://credchain-vigp.onrender.com/admin) and log in with the reviewer login provided with the submission.
+1. Open the [admin page](https://credchain-vigp.onrender.com/admin) and log in with the reviewer login provided with the submission or admin user name: admin1 and admin password : Shaun
 2. Open the application and click **Run AI assessment**. It takes 1-2 minutes.
 3. Read the report, then accept or reject. The applicant can now see the result under **View Score**.
 
