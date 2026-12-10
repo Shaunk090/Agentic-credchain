@@ -105,8 +105,3 @@ python -m unittest discover -s tests
 
 The suite has 124 tests covering the agents, routing and failure handling. LLM replies are simulated, so it runs offline and free.
 
-## Current limitations
-
-- The score model is trained on synthetic data, so its scores are illustrative.
-- The agents don't read the uploaded documents; an admin verifies them.
-- A Solidity smart contract is included, but scores aren't written to the blockchain yet.
